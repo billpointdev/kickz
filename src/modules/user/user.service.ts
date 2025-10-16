@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -7,11 +8,12 @@ import { Model } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 import * as bcrypt from 'bcryptjs';
 import { JwtService } from '@nestjs/jwt';
-import { LoginDto } from './dto/login.dto';
+// import { LoginDto } from './dto/login.dto';
 import { UserDocument } from './schema/user.schema';
-import { generateIdentifier } from '../../common/utils/unique.utils';
 import { TokenService } from '../token/token.service';
-import { CreateTokenDto } from '../token/dto/create-token.dto'; // ✅ assuming you have a TokenService
+import { CreateTokenDto } from '../token/dto/create-token.dto';
+import { RoleEnum } from '../../common/constants/role.constant';
+import { generateAlphaNumericCode } from '../../common/utils/unique.utils';
 
 @Injectable()
 export class UserService {
@@ -43,7 +45,7 @@ export class UserService {
     return user;
   }
 
-  async login(request: LoginDto): Promise<{ user: any; accessToken: string }> {
+  async login(request) {
     const { email, password } = request;
 
     const user = await this.validateUser(email, password);
@@ -51,8 +53,9 @@ export class UserService {
     const accessToken = this.jwtService.sign({
       _id: user._id,
       role: user.role,
-      generator: generateIdentifier(),
+      generator: generateAlphaNumericCode(),
     });
+
     await this.tokenService.create(<CreateTokenDto>{
       user: user._id,
       token: accessToken,
@@ -70,5 +73,28 @@ export class UserService {
     });
 
     await this.tokenService.logout(user._id);
+  }
+
+  async adminSeeder() {
+    try {
+      console.log('Admin Seeder');
+      const existingAdmin = await this.userModel.findOne({
+        role: RoleEnum.ADMIN,
+      });
+
+      console.log(existingAdmin);
+
+      if (existingAdmin) {
+        throw new BadRequestException('Admin already exists');
+      }
+
+      return await this.userModel.create({
+        email: 'admin@gmail.com',
+        password: await this.hashPassword('password'),
+        role: RoleEnum.ADMIN,
+      });
+    } catch (e) {
+      throw new BadRequestException(e.message);
+    }
   }
 }

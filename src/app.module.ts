@@ -24,7 +24,6 @@ import { SpacesModule } from './modules/spaces/spaces.module';
     MongooseModule.forRootAsync({
       useFactory: () => ({
         uri: environment.DB.URL,
-        keepAlive: true,
       }),
       inject: [ConfigService],
     }),

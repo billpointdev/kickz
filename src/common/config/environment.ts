@@ -66,7 +66,7 @@ export const environment: IEnvironment = {
     PASSWORD: process.env.EMAIL_PASSWORD,
   },
   DB: {
-    URL: process.env.DATABASE_URL || process.env.DB_URL,
+    URL: process.env.DB_URL,
   },
   SEND_IN_BLUE: {
     KEY: process.env.SEND_IN_BLUE,
